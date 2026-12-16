@@ -1,0 +1,315 @@
+syntax = "proto3";
+
+package cloudeko.artifacts.v1;
+
+import "google/protobuf/timestamp.proto";
+
+option java_multiple_files = true;
+option java_outer_classname = "ServiceProto";
+option java_package = "dev.cloudeko.artifacts.api.v1";
+
+// The artifact service: a store of files kept by their digest, and the downloads that fill it.
+//
+// An artifact is a set of files and its digest, such as
+// `sha256:2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824`. It is whole or absent, and its files are
+// read-only: nothing writes them once they are in place.
+//
+// A download brings the files of a source into the store. It runs in the service, not in the call that starts it: it
+// waits in a queue, retries across the mirrors of its source, continues where it stopped after a restart of the
+// service, and is watched by its ID.
+//
+// A reference is a name that keeps an artifact, such as `agent/runtime/jdk-25`. `Prune` deletes every artifact that no
+// reference names. A caller that needs an artifact gives the reference to `StartDownload`, which sets it in the same
+// step as the artifact enters the store, so `Prune` never deletes an artifact between the two.
+//
+// The service opens its socket only once it is ready, so a service that answers is ready. Every program that can
+// connect to its socket can call it. An error never contains a password.
+service ArtifactService {
+  // Returns the version of the service, and how much the store holds.
+  rpc GetStatus(GetStatusRequest) returns (GetStatusResponse);
+
+  // Starts a download, and returns it at once, queued. Fails with `INVALID_ARGUMENT` when the request has no source, a
+  // URL is not an `http` or `https` URL that ends with the name of a file or has a login in it, the checksum is not a
+  // digest, the path is not absolute, or a reference is not a reference name.
+  //
+  // A download of an `http` source whose checksum the store has succeeds at once, and sets its references. A download
+  // of a checksum that another download is bringing in is that download: its references are added to it, and it is
+  // returned.
+  rpc StartDownload(StartDownloadRequest) returns (Download);
+
+  // Returns a download. Fails with `NOT_FOUND` when the service has no download of that ID.
+  rpc GetDownload(GetDownloadRequest) returns (Download);
+
+  // Lists every download the service keeps, oldest first.
+  rpc ListDownloads(ListDownloadsRequest) returns (ListDownloadsResponse);
+
+  // Streams the downloads it names: each as it is now, then again at each change of its state and about once a second
+  // while it receives bytes. It ends once every download it names has finished. Without IDs, it streams every
+  // download and never ends. Fails with `NOT_FOUND` when an ID names no download.
+  rpc WatchDownloads(WatchDownloadsRequest) returns (stream Download);
+
+  // Cancels a download and deletes what it received. Fails with `NOT_FOUND` when the service has no download of that
+  // ID, and with `FAILED_PRECONDITION` when it has finished.
+  rpc CancelDownload(CancelDownloadRequest) returns (Download);
+
+  // Returns the artifact of a digest. Fails with `INVALID_ARGUMENT` when the digest is not a digest, and `NOT_FOUND`
+  // when the store does not have its artifact.
+  rpc GetArtifact(GetArtifactRequest) returns (Artifact);
+
+  // Lists every artifact, in no order.
+  rpc ListArtifacts(ListArtifactsRequest) returns (ListArtifactsResponse);
+
+  // Hashes the files of an artifact again, and compares them with the content digest taken when it entered the store.
+  // Fails as `GetArtifact` does.
+  rpc VerifyArtifact(VerifyArtifactRequest) returns (VerifyArtifactResponse);
+
+  // Points a reference at the artifact of a digest, and replaces where it pointed before. Fails with
+  // `INVALID_ARGUMENT` when the name is not a reference name or the digest is not a digest, and with `NOT_FOUND` when
+  // the store does not have the artifact.
+  rpc SetReference(SetReferenceRequest) returns (Reference);
+
+  // Lists the references whose name starts with a prefix, sorted by name.
+  rpc ListReferences(ListReferencesRequest) returns (ListReferencesResponse);
+
+  // Deletes a reference, and does nothing when it does not exist. The artifact stays until `Prune`.
+  rpc DeleteReference(DeleteReferenceRequest) returns (DeleteReferenceResponse);
+
+  // Deletes every artifact that no reference names, and every folder of the store that is not a whole artifact.
+  rpc Prune(PruneRequest) returns (PruneResponse);
+}
+
+// A request for the status of the service.
+message GetStatusRequest {
+}
+
+// The status of the service.
+message GetStatusResponse {
+  // The version of the service, such as `0.1.0`.
+  string version = 1;
+
+  // The number of artifacts in the store.
+  int64 artifact_count = 2;
+
+  // The bytes of the files of every artifact.
+  int64 artifact_bytes = 3;
+
+  // The bytes the file system of the store has free for the service.
+  int64 free_bytes = 4;
+
+  // The downloads that wait in the queue, or to retry.
+  int32 queued_downloads = 5;
+
+  // The downloads that receive or unpack their files now.
+  int32 running_downloads = 6;
+}
+
+// A download to start. Required: one of `http` and `path`.
+message StartDownloadRequest {
+  oneof source {
+    HttpSource http = 1;
+    PathSource path = 2;
+  }
+
+  // The references to point at the artifact once the download succeeds. Each is 1 to 253 letters, digits, `.`, `_`,
+  // `-` and `/`, and starts with a letter or a digit.
+  repeated string references = 3;
+}
+
+// A file downloaded over HTTP. A file whose first URL ends with `.tar.gz`, `.tgz`, `.tar.xz`, `.txz` or `.zip`, without
+// regard to case, is an archive: the artifact is what it has. Any other file, such as a `.jar`, is the only file of its
+// artifact. The service follows up to 10 redirects. It goes through the proxy that `HTTP_PROXY`, `HTTPS_PROXY` and
+// `NO_PROXY` of its environment name.
+message HttpSource {
+  // The URLs of the file, `http` or `https`, each ending with the name of a file. Required, at least one. The service
+  // tries them in order, and each serves the same file.
+  repeated string urls = 1;
+
+  // The digest of the file, before it is unpacked. Required.
+  string checksum = 2;
+
+  // The login to the server of the URLs. The service sends it only to the scheme, host and port of a URL, never to
+  // another of a redirect. It never logs, stores or returns it. So a download with a login that a restart of the
+  // service stopped fails, and the caller starts it again.
+  Login login = 3;
+}
+
+// A user name and password, sent with HTTP basic authentication.
+message Login {
+  string username = 1;
+  string password = 2;
+}
+
+// A file or folder on the machine of the service. Its digest is computed when the download runs, so a rebuilt file is a
+// new artifact. A file that is an archive is unpacked, and a folder is copied as it is.
+message PathSource {
+  // The absolute path. Required.
+  string path = 1;
+}
+
+// The state of a download.
+enum DownloadState {
+  DOWNLOAD_STATE_UNSPECIFIED = 0;
+
+  // It waits until fewer than 3 downloads run.
+  DOWNLOAD_STATE_QUEUED = 1;
+
+  // It receives, checks or unpacks its files.
+  DOWNLOAD_STATE_RUNNING = 2;
+
+  // Every URL failed in this round, and it waits before the next.
+  DOWNLOAD_STATE_WAITING = 3;
+
+  // Its artifact is in the store. Finished.
+  DOWNLOAD_STATE_SUCCEEDED = 4;
+
+  // It stopped, and `error` says why. Finished.
+  DOWNLOAD_STATE_FAILED = 5;
+
+  // A caller cancelled it. Finished.
+  DOWNLOAD_STATE_CANCELLED = 6;
+}
+
+// A download, as the service keeps it. The service keeps a download that has finished for 24 hours.
+message Download {
+  // The ID of the download, a random UUID.
+  string id = 1;
+
+  DownloadState state = 2;
+
+  // The URLs of an `http` source.
+  repeated string urls = 3;
+
+  // The checksum of an `http` source.
+  string checksum = 4;
+
+  // The path of a `path` source.
+  string path = 5;
+
+  // The references it points at the artifact once it succeeds.
+  repeated string references = 6;
+
+  // The bytes of the file it has received, across every attempt.
+  int64 received_bytes = 7;
+
+  // The length of the file, when a server sent it.
+  optional int64 total_bytes = 8;
+
+  // The attempts it has made, one for each URL it tried.
+  int32 attempts = 9;
+
+  // The URL of the last attempt.
+  string url = 10;
+
+  // Why the last attempt failed. Set while it waits and once it failed.
+  string error = 11;
+
+  // The digest of its artifact, once it succeeded.
+  string digest = 12;
+
+  google.protobuf.Timestamp created_at = 13;
+  google.protobuf.Timestamp updated_at = 14;
+
+  // Whether its source has a login. The service never returns the login itself.
+  bool has_login = 15;
+}
+
+// A set of files, kept by their digest.
+message Artifact {
+  // The digest: the checksum of an `http` source, or the digest of a `path` source.
+  string digest = 1;
+
+  // The absolute path of the folder with the files, on the machine of the service. Its files are read-only.
+  string folder = 2;
+
+  // The bytes of its files.
+  int64 size_bytes = 3;
+
+  // The digest of its folder, which `VerifyArtifact` compares: the SHA-256 of a line for each file, sorted by path.
+  string content_digest = 4;
+
+  // The URL it was downloaded from, or the path it was copied from.
+  string source = 5;
+
+  google.protobuf.Timestamp created_at = 6;
+}
+
+// A name that keeps an artifact.
+message Reference {
+  string name = 1;
+  string digest = 2;
+}
+
+message GetDownloadRequest {
+  string id = 1;
+}
+
+message ListDownloadsRequest {
+}
+
+message ListDownloadsResponse {
+  repeated Download downloads = 1;
+}
+
+message WatchDownloadsRequest {
+  // The IDs of the downloads to watch, or none to watch every download.
+  repeated string ids = 1;
+}
+
+message CancelDownloadRequest {
+  string id = 1;
+}
+
+message GetArtifactRequest {
+  string digest = 1;
+}
+
+message ListArtifactsRequest {
+}
+
+message ListArtifactsResponse {
+  repeated Artifact artifacts = 1;
+}
+
+message VerifyArtifactRequest {
+  string digest = 1;
+}
+
+message VerifyArtifactResponse {
+  // Whether the files have the content digest of the artifact.
+  bool intact = 1;
+
+  // The digest of the files as they are now.
+  string content_digest = 2;
+}
+
+message SetReferenceRequest {
+  string name = 1;
+  string digest = 2;
+}
+
+message ListReferencesRequest {
+  // The start of the names to list, or empty for every reference.
+  string prefix = 1;
+}
+
+message ListReferencesResponse {
+  repeated Reference references = 1;
+}
+
+message DeleteReferenceRequest {
+  string name = 1;
+}
+
+message DeleteReferenceResponse {
+}
+
+message PruneRequest {
+}
+
+message PruneResponse {
+  // The digests of the deleted artifacts.
+  repeated string deleted = 1;
+
+  // The bytes of their files.
+  int64 freed_bytes = 2;
+}
