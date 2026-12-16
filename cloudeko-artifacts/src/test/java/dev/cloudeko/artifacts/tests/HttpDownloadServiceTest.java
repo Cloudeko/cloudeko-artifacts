@@ -143,6 +143,17 @@ class HttpDownloadServiceTest extends ServiceTest {
     }
 
     @Test
+    void aUrlThatDoesNotEndWithTheNameOfAFile() throws TimeoutException {
+      start();
+
+      Answer<Download> answer = call(ArtifactServiceGrpcClient.StartDownload, httpRequest(HELLO,
+          "https://example.com/weather%00.jar").build());
+
+      assertStatus(answer, GrpcStatus.INVALID_ARGUMENT, "URL 'https://example.com/weather%00.jar' does not end with "
+          + "the name of a file.");
+    }
+
+    @Test
     void aSourceWithoutAUrl() throws TimeoutException {
       start();
 

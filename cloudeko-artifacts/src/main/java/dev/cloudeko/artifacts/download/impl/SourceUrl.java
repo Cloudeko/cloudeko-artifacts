@@ -2,8 +2,8 @@ package dev.cloudeko.artifacts.download.impl;
 
 import java.net.URI;
 import java.net.URISyntaxException;
-import java.net.URLDecoder;
-import java.nio.charset.StandardCharsets;
+import java.nio.file.InvalidPathException;
+import java.nio.file.Path;
 import java.util.Locale;
 import java.util.Set;
 
@@ -33,11 +33,18 @@ final class SourceUrl {
         .getHost() == null) {
       throw new IllegalArgumentException("URL '" + text + "' is not an http or https URL with a host.");
     }
-    String path = uri.getRawPath() == null ? "" : uri.getRawPath();
-    fileName = URLDecoder.decode(path.substring(path.lastIndexOf('/') + 1), StandardCharsets.UTF_8);
-    if (fileName.isEmpty() || fileName.equals(".") || fileName.equals("..") || fileName.contains("/") || fileName
-        .contains("\\")) {
-      throw new IllegalArgumentException("URL '" + text + "' does not end with the name of a file.");
+    String path = uri.getPath() == null ? "" : uri.getPath();
+    fileName = path.substring(path.lastIndexOf('/') + 1);
+    String problem = "URL '" + text + "' does not end with the name of a file.";
+    Path name;
+    try {
+      name = Path.of(fileName);
+    } catch (InvalidPathException e) {
+      throw new IllegalArgumentException(problem, e);
+    }
+    if (fileName.isEmpty() || fileName.equals(".") || fileName.equals("..") || fileName.contains("\\") || !name
+        .equals(name.getFileName())) {
+      throw new IllegalArgumentException(problem);
     }
   }
 

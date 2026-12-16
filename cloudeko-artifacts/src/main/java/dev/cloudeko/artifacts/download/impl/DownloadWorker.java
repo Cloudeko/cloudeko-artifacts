@@ -64,7 +64,7 @@ final class DownloadWorker {
     stopped = false;
     Path workFolder = tmp.resolve(id);
     downloads.transition(id, DownloadTransition.RUN);
-    currentRun = source.fetch(workFolder, downloads, id)
+    currentRun = Future.<Void> succeededFuture().compose(_ -> source.fetch(workFolder, downloads, id))
         .compose(staged -> stopped
             ? Future.failedFuture(new CancellationException())
             : store.add(staged, () -> downloads.getReferences(id).stream().map(ReferenceName::new)
