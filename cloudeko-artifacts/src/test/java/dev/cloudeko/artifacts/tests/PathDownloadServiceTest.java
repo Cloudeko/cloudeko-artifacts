@@ -4,6 +4,7 @@ import static java.nio.file.attribute.PosixFilePermission.GROUP_READ;
 import static java.nio.file.attribute.PosixFilePermission.OTHERS_READ;
 import static java.nio.file.attribute.PosixFilePermission.OWNER_READ;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.tuple;
 
 import dev.cloudeko.artifacts.api.v1.ArtifactServiceGrpcClient;
@@ -16,6 +17,7 @@ import io.vertx.grpc.common.GrpcStatus;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.AccessDeniedException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.concurrent.TimeoutException;
@@ -23,6 +25,9 @@ import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.DisabledOnOs;
+import org.junit.jupiter.api.condition.EnabledOnOs;
+import org.junit.jupiter.api.condition.OS;
 
 class PathDownloadServiceTest extends ServiceTest {
 
@@ -36,9 +41,32 @@ class PathDownloadServiceTest extends ServiceTest {
     assertThat(download.getState()).isEqualTo(DownloadState.DOWNLOAD_STATE_SUCCEEDED);
     assertThat(download.getDigest()).isEqualTo(HELLO);
     assertThat(getFolder(HELLO).resolve("weather-1.4.0.jar")).hasContent("hello");
+    assertThatThrownBy(() -> Files.writeString(getFolder(HELLO).resolve("weather-1.4.0.jar"), "changed"))
+        .isInstanceOf(AccessDeniedException.class);
+    assertThat(dataDirectory.resolve("tmp").resolve(download.getId())).doesNotExist();
+  }
+
+  @Test
+  @DisabledOnOs(OS.WINDOWS)
+  void letsEveryoneReadAStoredFileAndNobodyWriteIt() throws IOException, TimeoutException {
+    start();
+    Path jar = Files.writeString(folder.resolve("weather-1.4.0.jar"), "hello");
+
+    download(pathRequest(jar));
+
     assertThat(Files.getPosixFilePermissions(getFolder(HELLO).resolve("weather-1.4.0.jar")))
         .containsExactlyInAnyOrder(OWNER_READ, GROUP_READ, OTHERS_READ);
-    assertThat(dataDirectory.resolve("tmp").resolve(download.getId())).doesNotExist();
+  }
+
+  @Test
+  @EnabledOnOs(OS.WINDOWS)
+  void setsTheReadOnlyAttributeOfAStoredFileOnWindows() throws IOException, TimeoutException {
+    start();
+    Path jar = Files.writeString(folder.resolve("weather-1.4.0.jar"), "hello");
+
+    download(pathRequest(jar));
+
+    assertThat(Files.getAttribute(getFolder(HELLO).resolve("weather-1.4.0.jar"), "dos:readonly")).isEqualTo(true);
   }
 
   @Test

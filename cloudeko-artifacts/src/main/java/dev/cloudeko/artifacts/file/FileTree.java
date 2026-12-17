@@ -31,6 +31,7 @@ public record FileTree(Path root) {
   private static final String READ_ONLY_PERMISSIONS = "r--r--r--";
   private static final String READ_ONLY_EXECUTABLE_PERMISSIONS = "r-xr-xr-x";
   private static final String WRITABLE_FOLDER_PERMISSIONS = "rwxr-xr-x";
+  private static final String READ_ONLY_ATTRIBUTE = "dos:readonly";
 
   /**
    * Computes the digest. The digest of a file is the SHA-256 of its bytes. The digest of a folder is the SHA-256 of a
@@ -67,22 +68,24 @@ public record FileTree(Path root) {
   }
 
   /**
-   * Takes the write permission away from every file and folder, and keeps the executable bit of a file, on a file
-   * system with POSIX permissions.
+   * Takes the write permission away. With POSIX permissions it takes it from every file and folder, and keeps the
+   * executable bit of a file. On Windows it sets the read-only attribute of every file, as a folder has none that
+   * keeps files out of it.
    *
-   * @throws IOException when a permission cannot be set
+   * @throws IOException when a permission or an attribute cannot be set
    */
   public void makeReadOnly() throws IOException {
-    if (!HAS_POSIX_PERMISSIONS) {
-      return;
-    }
     try (Stream<Path> paths = Files.walk(root)) {
       for (Path path : paths.filter(path -> !Files.isSymbolicLink(path)).toList()) {
-        boolean executable = Files.isDirectory(path) || Files.getPosixFilePermissions(path).contains(
-            PosixFilePermission.OWNER_EXECUTE);
-        Files.setPosixFilePermissions(path, PosixFilePermissions.fromString(executable
-            ? READ_ONLY_EXECUTABLE_PERMISSIONS
-            : READ_ONLY_PERMISSIONS));
+        if (HAS_POSIX_PERMISSIONS) {
+          boolean executable = Files.isDirectory(path) || Files.getPosixFilePermissions(path).contains(
+              PosixFilePermission.OWNER_EXECUTE);
+          Files.setPosixFilePermissions(path, PosixFilePermissions.fromString(executable
+              ? READ_ONLY_EXECUTABLE_PERMISSIONS
+              : READ_ONLY_PERMISSIONS));
+        } else if (Files.isRegularFile(path)) {
+          Files.setAttribute(path, READ_ONLY_ATTRIBUTE, true);
+        }
       }
     }
   }
@@ -100,11 +103,11 @@ public record FileTree(Path root) {
     try (Stream<Path> walk = Files.walk(root)) {
       paths = walk.sorted(Comparator.reverseOrder()).toList();
     }
-    if (HAS_POSIX_PERMISSIONS) {
-      for (Path path : paths) {
-        if (Files.isDirectory(path, LinkOption.NOFOLLOW_LINKS)) {
-          Files.setPosixFilePermissions(path, PosixFilePermissions.fromString(WRITABLE_FOLDER_PERMISSIONS));
-        }
+    for (Path path : paths) {
+      if (HAS_POSIX_PERMISSIONS && Files.isDirectory(path, LinkOption.NOFOLLOW_LINKS)) {
+        Files.setPosixFilePermissions(path, PosixFilePermissions.fromString(WRITABLE_FOLDER_PERMISSIONS));
+      } else if (!HAS_POSIX_PERMISSIONS && Files.isRegularFile(path, LinkOption.NOFOLLOW_LINKS)) {
+        Files.setAttribute(path, READ_ONLY_ATTRIBUTE, false, LinkOption.NOFOLLOW_LINKS);
       }
     }
     for (Path path : paths) {
