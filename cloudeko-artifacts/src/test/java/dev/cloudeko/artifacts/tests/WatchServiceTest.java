@@ -243,9 +243,6 @@ class WatchServiceTest extends ServiceTest {
     return startHeldDownload(HELLO);
   }
 
-  /**
-   * Starts an HTTP download whose request the server holds until the test answers it.
-   */
   private String startHeldDownload(String checksum) throws TimeoutException {
     server.answerNext(JAR, held::tryComplete);
     String id = startDownload(httpRequest(checksum, server.url(JAR)).build()).getId();
@@ -257,9 +254,6 @@ class WatchServiceTest extends ServiceTest {
     return Files.writeString(folder.resolve(content + ".jar"), content);
   }
 
-  /**
-   * A call of {@code WatchDownloads} that keeps what it receives.
-   */
   private final class Watch {
 
     private final List<Download> received = new ArrayList<>();
