@@ -10,8 +10,8 @@ import java.util.Set;
 
 /**
  * A call of {@code WatchDownloads}: it sends each download it names as it is now, then each change of one. It ends
- * once every download it names has finished. Without IDs, it sends every download and never ends. It stops calling
- * when its caller cancels.
+ * once every download it names has finished. Without IDs, it sends every download and never ends. It stops watching
+ * once its call fails, such as when its caller cancels.
  */
 final class DownloadWatch implements Handler<Download> {
 
@@ -39,7 +39,7 @@ final class DownloadWatch implements Handler<Download> {
     }
     this.queue = queue;
     queue.watch(this);
-    call.cancellation().onComplete(_ -> queue.unwatch(this));
+    call.exceptionHandler(_ -> queue.unwatch(this));
   }
 
   @Override
