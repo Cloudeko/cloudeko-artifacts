@@ -37,7 +37,7 @@ abstract class ServiceTest extends VertxTest {
   protected Map<String, String> environment = Map.of();
 
   private String deploymentId;
-  private GrpcClient client;
+  protected GrpcClient client;
 
   record Answer<T>(GrpcStatus status, String message, List<T> messages) {
   }

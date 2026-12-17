@@ -92,7 +92,8 @@ final class ArtifactServiceImpl extends ArtifactServiceService {
     GrpcServerResponse<?, Download> call = (GrpcServerResponse<?, Download>) response;
     (request.getIdsCount() == 0
         ? Future.succeededFuture(queue.list())
-        : Future.all(request.getIdsList().stream().map(queue::get).toList()).map(all -> all.<Download> list()))
+        : Future.all(request.getIdsList().stream().distinct().map(queue::get).toList()).map(all -> all
+            .<Download> list()))
         .onComplete(current -> new DownloadWatch(call, request.getIdsList()).start(queue, current),
             failure -> fail(failure).onFailure(call::fail));
   }

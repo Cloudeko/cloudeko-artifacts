@@ -31,6 +31,9 @@ final class DownloadWatch implements Handler<Download> {
    * @param current the downloads it names, or every download when it names none
    */
   void start(DownloadQueue queue, List<Download> current) {
+    if (call.isCancelled()) {
+      return;
+    }
     call.writeHead();
     current.forEach(this::handle);
     if (!watchedIds.isEmpty() && unfinishedIds.isEmpty()) {
@@ -44,6 +47,9 @@ final class DownloadWatch implements Handler<Download> {
 
   @Override
   public void handle(Download download) {
+    if (call.isCancelled() && queue != null) {
+      queue.unwatch(this);
+    }
     if (call.isCancelled() || !watchedIds.isEmpty() && !watchedIds.contains(download.getId())) {
       return;
     }

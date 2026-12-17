@@ -45,7 +45,7 @@ service ArtifactService {
 
   // Streams the downloads it names: each as it is now, then again at each change of its state and about once a second
   // while it receives bytes. It ends once every download it names has finished. Without IDs, it streams every
-  // download and never ends. Fails with `NOT_FOUND` when an ID names no download.
+  // download and never ends. An ID given twice is watched once. Fails with `NOT_FOUND` when an ID names no download.
   rpc WatchDownloads(WatchDownloadsRequest) returns (stream Download);
 
   // Cancels a download and deletes what it received. Fails with `NOT_FOUND` when the service has no download of that
