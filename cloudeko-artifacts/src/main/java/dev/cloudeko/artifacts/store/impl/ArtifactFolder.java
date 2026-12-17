@@ -20,7 +20,7 @@ import java.util.function.Supplier;
 /**
  * The folder of one artifact, {@code sha256/<hex>/}: its read-only files in {@code files/}, and its record, the
  * {@link Artifact} message, in {@code artifact.pb}. The record has no folder: the artifact gets the absolute path of
- * {@code files/} when it is read. Hashing, moving and deleting run on worker threads.
+ * {@code files/} when it is read.
  *
  * @param vertx the Vert.x instance
  * @param folder the folder

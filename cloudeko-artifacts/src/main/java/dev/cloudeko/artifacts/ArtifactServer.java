@@ -41,11 +41,8 @@ import java.util.Map;
  * Undeploying it stops its downloads, keeps what they received, closes the socket and deletes its file. Every program
  * that can connect to the socket can call the service.
  *
- * <h2><a id="threads">Threads</a></h2>
- *
  * <p>
- * The service keeps its state on the context it is deployed on. Reading, writing, hashing, copying and unpacking files
- * run on worker threads, never on an event loop. At most 3 downloads run at a time.
+ * At most 3 downloads run at a time.
  *
  * @apiNote The command {@code cloudeko-artifacts} deploys the service, and undeploys it on {@code SIGTERM}:
  *

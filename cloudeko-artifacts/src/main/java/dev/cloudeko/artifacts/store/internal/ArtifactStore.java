@@ -32,13 +32,9 @@ import java.util.function.Supplier;
  * The store never decides on its own what to delete. {@link #prune} deletes every artifact that no reference names,
  * and nothing else.
  *
- * <h2><a id="threads">Threads</a></h2>
- *
  * <p>
- * It is used on one Vert.x context only. An add, a reference set on a digest and a prune of it each hold the Vert.x
- * local lock of the folder of the digest while they run, so each starts once the one before it has completed, and a
- * prune never deletes an artifact that an add or a reference keeps. Hashing, moving and deleting run on worker
- * threads, never on an event loop.
+ * It is used on one Vert.x context only. An add, a reference set on a digest and a prune of it run one after another,
+ * so a prune never deletes an artifact that an add or a reference keeps.
  */
 public interface ArtifactStore {
 

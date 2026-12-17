@@ -37,11 +37,6 @@ import java.util.Optional;
  * relative path that stays in the folder: some {@code ..} first, then names. That way a link never leads out of the
  * folder, even through another link. No entry is written below a symbolic link, and no hard link is made to one. On
  * Windows, a symbolic link needs a user that may create one.
- *
- * <h2><a id="threads">Threads</a></h2>
- *
- * <p>
- * Unpacking blocks, so it runs on a worker thread.
  */
 public sealed interface Archive permits TarArchive, ZipArchive {
 
@@ -66,7 +61,7 @@ public sealed interface Archive permits TarArchive, ZipArchive {
   }
 
   /**
-   * Unpacks the folders, files and links of the archive into a folder, on the calling thread. An entry that the
+   * Unpacks the folders, files and links of the archive into a folder. It blocks. An entry that the
    * archive cannot hold fails the whole archive. What was unpacked before it stays, for the caller to delete.
    *
    * @param folder an empty folder

@@ -19,7 +19,7 @@ import java.util.List;
 import java.util.stream.Stream;
 
 /**
- * A file, or a folder and everything below it. Every method blocks, so it runs on a worker thread. A walk never
+ * A file, or a folder and everything below it. Every method blocks. A walk never
  * follows a symbolic link.
  *
  * @param root the file or folder

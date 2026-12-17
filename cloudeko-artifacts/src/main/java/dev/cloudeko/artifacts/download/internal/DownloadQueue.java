@@ -35,8 +35,6 @@ import java.util.Set;
  * has. One whose source has a login fails, as its login was never written. A work folder of no download that goes
  * on is deleted.
  *
- * <h2><a id="threads">Threads</a></h2>
- *
  * <p>
  * It is used on one Vert.x context only, and calls its watchers on that context.
  */
