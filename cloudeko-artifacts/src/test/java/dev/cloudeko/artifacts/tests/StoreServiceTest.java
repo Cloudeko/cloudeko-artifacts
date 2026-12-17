@@ -12,7 +12,6 @@ import io.vertx.grpc.common.GrpcStatus;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.attribute.PosixFilePermissions;
 import java.util.concurrent.TimeoutException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
@@ -94,7 +93,7 @@ class StoreServiceTest extends ServiceTest {
       start();
       download(pathRequest(jar));
       Path file = getFolder(HELLO).resolve("weather-1.4.0.jar");
-      Files.setPosixFilePermissions(file, PosixFilePermissions.fromString("rw-r--r--"));
+      assertThat(file.toFile().setWritable(true)).isTrue();
       Files.writeString(file, "HELLO");
 
       VerifyArtifactResponse verified = callForMessage(ArtifactServiceGrpcClient.VerifyArtifact, VerifyArtifactRequest

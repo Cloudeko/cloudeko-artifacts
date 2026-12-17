@@ -9,18 +9,21 @@ import dev.cloudeko.artifacts.api.v1.HttpSource;
 import dev.cloudeko.artifacts.api.v1.PathSource;
 import dev.cloudeko.artifacts.api.v1.StartDownloadRequest;
 import dev.cloudeko.artifacts.api.v1.WatchDownloadsRequest;
+import io.vertx.core.Context;
 import io.vertx.core.Future;
 import io.vertx.core.Promise;
 import io.vertx.core.net.SocketAddress;
 import io.vertx.grpc.client.GrpcClient;
 import io.vertx.grpc.common.GrpcStatus;
 import io.vertx.grpc.common.ServiceMethod;
+import java.io.IOException;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.TimeoutException;
 import java.util.function.Predicate;
+import java.util.function.Supplier;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -38,15 +41,18 @@ abstract class ServiceTest extends VertxTest {
 
   private String deploymentId;
   protected GrpcClient client;
+  private Context context;
 
   record Answer<T>(GrpcStatus status, String message, List<T> messages) {
   }
 
   @BeforeEach
-  void createClient() {
+  void createClient() throws IOException {
+    folder = folder.toRealPath();
     dataDirectory = folder.resolve("artifacts");
     socket = folder.resolve("artifacts.sock");
     client = GrpcClient.client(vertx);
+    context = vertx.getOrCreateContext();
   }
 
   protected void start() throws TimeoutException {
@@ -63,7 +69,7 @@ abstract class ServiceTest extends VertxTest {
   }
 
   protected <Req, Resp> Answer<Resp> call(ServiceMethod<Resp, Req> method, Req request) throws TimeoutException {
-    return client.request(SocketAddress.domainSocketAddress(socket.toString()), method)
+    return onContext(() -> client.request(SocketAddress.domainSocketAddress(socket.toString()), method)
         .compose(call -> call.send(request))
         .<Answer<Resp>> compose(response -> {
           Promise<Answer<Resp>> answer = Promise.promise();
@@ -74,8 +80,14 @@ abstract class ServiceTest extends VertxTest {
           response.exceptionHandler(_ -> answer.tryComplete(new Answer<>(response.status(), response
               .statusMessage(), messages)));
           return answer.future();
-        })
+        }))
         .await(TIMEOUT);
+  }
+
+  private <T> Future<T> onContext(Supplier<Future<T>> call) {
+    Promise<T> result = Promise.promise();
+    context.runOnContext(_ -> call.get().onComplete(result));
+    return result.future();
   }
 
   protected <Req, Resp> Resp callForMessage(ServiceMethod<Resp, Req> method, Req request) throws TimeoutException {
@@ -86,14 +98,15 @@ abstract class ServiceTest extends VertxTest {
 
   protected Future<Download> watch(Predicate<Download> condition, String... ids) {
     Promise<Download> found = Promise.promise();
-    client.request(SocketAddress.domainSocketAddress(socket.toString()), ArtifactServiceGrpcClient.WatchDownloads)
+    context.runOnContext(_ -> client.request(SocketAddress.domainSocketAddress(socket.toString()),
+        ArtifactServiceGrpcClient.WatchDownloads)
         .compose(call -> call.send(WatchDownloadsRequest.newBuilder().addAllIds(List.of(ids)).build())
             .onSuccess(response -> response.handler(download -> {
               if (condition.test(download) && found.tryComplete(download)) {
                 call.cancel();
               }
             })))
-        .onFailure(found::tryFail);
+        .onFailure(found::tryFail));
     return found.future();
   }
 

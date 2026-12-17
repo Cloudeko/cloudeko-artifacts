@@ -50,7 +50,7 @@ class StartServiceTest extends ServiceTest {
     socket = folder.resolve("missing/artifacts.sock");
 
     assertThatThrownBy(this::start).isInstanceOf(SocketException.class)
-        .hasMessage("Socket '" + socket + "' cannot be opened: No such file or directory");
+        .hasMessageStartingWith("Socket '" + socket + "' cannot be opened: ");
   }
 
   @Test
