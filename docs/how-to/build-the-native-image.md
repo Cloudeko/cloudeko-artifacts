@@ -15,3 +15,10 @@ mounts the Maven and the `~/.m2` folder of your machine.
    ```
 
 The binary is `cloudeko-artifacts/target/cloudeko-artifacts`. It runs on Linux, on the architecture of your machine.
+
+A binary for macOS or Windows builds only on that system. With Mandrel 25 installed as the JDK, and on Windows the
+Microsoft C++ build tools that native-image needs, run in the folder of the project:
+
+```sh
+mvn -Pnative package -DskipTests
+```

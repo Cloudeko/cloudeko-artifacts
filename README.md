@@ -32,8 +32,8 @@ The service keeps its artifacts in `/var/lib/cloudeko/artifacts/sha256/`, and se
 | `DeleteReference` | Deletes a reference                                                  |
 | `Prune`           | Deletes every artifact that no reference points at                   |
 
-Each release has the native binary for Linux on x64 and arm64, as `cloudeko-artifacts-linux-x64` and
-`cloudeko-artifacts-linux-arm64`.
+Each release has the native binary for Linux on x64 and arm64, Windows on x64 and macOS on arm64, as
+`cloudeko-artifacts-linux-x64`, `cloudeko-artifacts-linux-arm64`, `cloudeko-artifacts-windows-x64.exe` and `cloudeko-artifacts-macos-arm64`.
 
 ## Modules
 

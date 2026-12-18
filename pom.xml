@@ -8,7 +8,7 @@
   <packaging>pom</packaging>
 
   <name>Cloudeko Artifacts</name>
-  <description>A download proxy and store: a source in, its files by digest out, held by leases, over gRPC.</description>
+  <description>A store of files by their digest, and the downloads that fill it, kept by references, over gRPC.</description>
   <url>https://github.com/cloudeko/cloudeko-artifacts</url>
 
   <licenses>

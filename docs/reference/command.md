@@ -48,4 +48,4 @@ When the service cannot start, it prints one of these errors to the standard err
 | `Data folder '<DATA_DIR>' cannot be created: <REASON>`  | `<DATA_DIR>` is a file, or its parent folder cannot be written |
 | `References file '<DATA_DIR>/references' cannot be read: <REASON>` | The file cannot be read, or has a line that is not a reference |
 | `Download file '<FILE>' cannot be read: <REASON>`       | A file in `<DATA_DIR>/downloads/` cannot be read, or is not a download |
-| `Socket '<SOCKET>' cannot be opened: <REASON>`          | The folder of the socket is missing, or the path has more than 106 bytes |
+| `Socket '<SOCKET>' cannot be opened: <REASON>`          | The folder of the socket is missing, or the path has more than 106 bytes on Linux |
