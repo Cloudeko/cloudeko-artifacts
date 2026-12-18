@@ -24,16 +24,18 @@ class ZipArchiveTest extends ArchiveTest {
     try (ZipArchiveOutputStream zip = new ZipArchiveOutputStream(file)) {
       for (Entry entry : entries) {
         ZipArchiveEntry zipEntry = new ZipArchiveEntry(entry.name());
-        if (entry.isFolder()) {
-          zip.putArchiveEntry(zipEntry);
-        } else if (entry.isSymbolicLink()) {
-          zipEntry.setUnixMode(UnixStat.LINK_FLAG | 0777);
-          zip.putArchiveEntry(zipEntry);
-          zip.write(entry.target().getBytes(StandardCharsets.UTF_8));
-        } else {
-          zipEntry.setUnixMode(entry.mode());
-          zip.putArchiveEntry(zipEntry);
-          zip.write(entry.content().getBytes(StandardCharsets.UTF_8));
+        switch (entry) {
+          case FolderEntry _ -> zip.putArchiveEntry(zipEntry);
+          case LinkEntry link -> {
+            zipEntry.setUnixMode(UnixStat.LINK_FLAG | 0777);
+            zip.putArchiveEntry(zipEntry);
+            zip.write(link.target().getBytes(StandardCharsets.UTF_8));
+          }
+          case FileEntry fileEntry -> {
+            zipEntry.setUnixMode(fileEntry.mode());
+            zip.putArchiveEntry(zipEntry);
+            zip.write(fileEntry.content().getBytes(StandardCharsets.UTF_8));
+          }
         }
         zip.closeArchiveEntry();
       }

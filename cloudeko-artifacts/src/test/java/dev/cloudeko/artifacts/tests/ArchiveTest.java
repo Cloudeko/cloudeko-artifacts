@@ -28,27 +28,18 @@ abstract class ArchiveTest {
 
   Path folder;
 
-  record Entry(String name, String content, int mode, String target) {
+  sealed interface Entry {
 
-    static Entry folder(String name) {
-      return new Entry(name, null, 0, null);
-    }
+    String name();
+  }
 
-    static Entry file(String name, String content, int mode) {
-      return new Entry(name, content, mode, null);
-    }
+  record FolderEntry(String name) implements Entry {
+  }
 
-    static Entry symbolicLink(String name, String target) {
-      return new Entry(name, null, 0, target);
-    }
+  record FileEntry(String name, String content, int mode) implements Entry {
+  }
 
-    boolean isFolder() {
-      return content == null && target == null;
-    }
-
-    boolean isSymbolicLink() {
-      return target != null;
-    }
+  record LinkEntry(String name, String target) implements Entry {
   }
 
   @BeforeEach
@@ -62,8 +53,9 @@ abstract class ArchiveTest {
 
   @Test
   void unpacksItsFilesAndFolders() throws IOException {
-    Archive archive = createArchive(List.of(Entry.folder("jdk-25/"), Entry.file("jdk-25/bin/java", "java", EXECUTABLE_MODE),
-        Entry.file("jdk-25/release", "JAVA_VERSION=\"25\"", FILE_MODE)));
+    Archive archive = createArchive(
+        List.of(new FolderEntry("jdk-25/"), new FileEntry("jdk-25/bin/java", "java", EXECUTABLE_MODE),
+            new FileEntry("jdk-25/release", "JAVA_VERSION=\"25\"", FILE_MODE)));
 
     archive.unpack(folder);
 
@@ -73,7 +65,7 @@ abstract class ArchiveTest {
 
   @Test
   void unpacksAnArchiveOfItsCurrentFolder() throws IOException {
-    Archive archive = createArchive(List.of(Entry.folder("./"), Entry.file("./bin/java", "java", EXECUTABLE_MODE)));
+    Archive archive = createArchive(List.of(new FolderEntry("./"), new FileEntry("./bin/java", "java", EXECUTABLE_MODE)));
 
     archive.unpack(folder);
 
@@ -83,8 +75,8 @@ abstract class ArchiveTest {
   @Test
   void keepsTheExecutableBit() throws IOException {
     assumeTrue(FileSystems.getDefault().supportedFileAttributeViews().contains("posix"));
-    Archive archive = createArchive(List.of(Entry.file("node/bin/node", "node", EXECUTABLE_MODE),
-        Entry.file("node/README.md", "Node.js", FILE_MODE)));
+    Archive archive = createArchive(List.of(new FileEntry("node/bin/node", "node", EXECUTABLE_MODE),
+        new FileEntry("node/README.md", "Node.js", FILE_MODE)));
 
     archive.unpack(folder);
 
@@ -95,7 +87,7 @@ abstract class ArchiveTest {
   @ParameterizedTest(name = "{0}")
   @ValueSource(strings = { "../evil", "/evil", "node/../../evil" })
   void refusesAnEntryOutside(String name) throws IOException {
-    Archive archive = createArchive(List.of(Entry.file(name, "evil", FILE_MODE)));
+    Archive archive = createArchive(List.of(new FileEntry(name, "evil", FILE_MODE)));
 
     assertThatThrownBy(() -> archive.unpack(folder)).isInstanceOf(IOException.class)
         .hasMessage("Entry '" + name + "' of archive '" + path.resolve(getFileName()) + "' leaves its folder.");
@@ -105,8 +97,8 @@ abstract class ArchiveTest {
   @Test
   @EnabledOnOs({ OS.LINUX, OS.MAC })
   void createsASymbolicLinkInItsFolder() throws IOException {
-    Archive archive = createArchive(List.of(Entry.symbolicLink("node/bin/npm", "../lib/npm/npm-cli.js"),
-        Entry.file("node/lib/npm/npm-cli.js", "npm", EXECUTABLE_MODE)));
+    Archive archive = createArchive(List.of(new LinkEntry("node/bin/npm", "../lib/npm/npm-cli.js"),
+        new FileEntry("node/lib/npm/npm-cli.js", "npm", EXECUTABLE_MODE)));
 
     archive.unpack(folder);
 
@@ -117,7 +109,7 @@ abstract class ArchiveTest {
   @ParameterizedTest(name = "{0}")
   @ValueSource(strings = { "../../../evil", "/etc/passwd" })
   void refusesASymbolicLinkOutside(String target) throws IOException {
-    Archive archive = createArchive(List.of(Entry.symbolicLink("node/bin/npm", target)));
+    Archive archive = createArchive(List.of(new LinkEntry("node/bin/npm", target)));
 
     assertThatThrownBy(() -> archive.unpack(folder)).isInstanceOf(IOException.class)
         .hasMessage("Entry 'node/bin/npm' of archive '" + path.resolve(getFileName()) + "' links to '" + target
@@ -127,7 +119,7 @@ abstract class ArchiveTest {
 
   @Test
   void refusesASymbolicLinkThatGoesUpAfterAName() throws IOException {
-    Archive archive = createArchive(List.of(Entry.symbolicLink("node/bin/npm", "../lib/../npm-cli.js")));
+    Archive archive = createArchive(List.of(new LinkEntry("node/bin/npm", "../lib/../npm-cli.js")));
 
     assertThatThrownBy(() -> archive.unpack(folder)).isInstanceOf(IOException.class)
         .hasMessage("Entry 'node/bin/npm' of archive '" + path.resolve(getFileName())
@@ -137,8 +129,8 @@ abstract class ArchiveTest {
   @Test
   @EnabledOnOs({ OS.LINUX, OS.MAC })
   void refusesAnEntryBelowASymbolicLink() throws IOException {
-    Archive archive = createArchive(List.of(Entry.symbolicLink("node/lib", "."),
-        Entry.file("node/lib/evil", "evil", FILE_MODE)));
+    Archive archive = createArchive(List.of(new LinkEntry("node/lib", "."),
+        new FileEntry("node/lib/evil", "evil", FILE_MODE)));
 
     assertThatThrownBy(() -> archive.unpack(folder)).isInstanceOf(IOException.class)
         .hasMessage("Entry 'node/lib/evil' of archive '" + path.resolve(getFileName())

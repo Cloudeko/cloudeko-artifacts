@@ -26,19 +26,21 @@ abstract class TarArchiveTest extends ArchiveTest {
   void write(Path file, List<Entry> entries) throws IOException {
     try (TarArchiveOutputStream tar = createTar(file)) {
       for (Entry entry : entries) {
-        if (entry.isFolder()) {
-          tar.putArchiveEntry(new TarArchiveEntry(entry.name(), true));
-        } else if (entry.isSymbolicLink()) {
-          TarArchiveEntry tarEntry = new TarArchiveEntry(entry.name(), TarConstants.LF_SYMLINK, true);
-          tarEntry.setLinkName(entry.target());
-          tar.putArchiveEntry(tarEntry);
-        } else {
-          byte[] content = entry.content().getBytes(StandardCharsets.UTF_8);
-          TarArchiveEntry tarEntry = new TarArchiveEntry(entry.name(), true);
-          tarEntry.setMode(entry.mode());
-          tarEntry.setSize(content.length);
-          tar.putArchiveEntry(tarEntry);
-          tar.write(content);
+        switch (entry) {
+          case FolderEntry folder -> tar.putArchiveEntry(new TarArchiveEntry(folder.name(), true));
+          case LinkEntry link -> {
+            TarArchiveEntry tarEntry = new TarArchiveEntry(link.name(), TarConstants.LF_SYMLINK, true);
+            tarEntry.setLinkName(link.target());
+            tar.putArchiveEntry(tarEntry);
+          }
+          case FileEntry fileEntry -> {
+            byte[] content = fileEntry.content().getBytes(StandardCharsets.UTF_8);
+            TarArchiveEntry tarEntry = new TarArchiveEntry(fileEntry.name(), true);
+            tarEntry.setMode(fileEntry.mode());
+            tarEntry.setSize(content.length);
+            tar.putArchiveEntry(tarEntry);
+            tar.write(content);
+          }
         }
         tar.closeArchiveEntry();
       }
