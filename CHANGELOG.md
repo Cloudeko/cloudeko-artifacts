@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.0](https://github.com/Cloudeko/cloudeko-artifacts/compare/v0.1.1...v0.2.0) (2026-12-19)
+
+
+### Features
+
+* a download without a checksum stores the file under its own sha256 ([deb2490](https://github.com/Cloudeko/cloudeko-artifacts/commit/deb24909af82eefa7ab67d9aae9b9839e41467ea))
+
 ## [0.1.1](https://github.com/Cloudeko/cloudeko-artifacts/compare/v0.1.0...v0.1.1) (2026-12-19)
 
 
