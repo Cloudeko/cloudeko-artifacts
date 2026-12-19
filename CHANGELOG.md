@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.1.1](https://github.com/Cloudeko/cloudeko-artifacts/compare/v0.1.0...v0.1.1) (2026-12-19)
+
+
+### Fixes
+
+* a cancelled watch of downloads stops watching ([374a9c1](https://github.com/Cloudeko/cloudeko-artifacts/commit/374a9c1edf49ccf4db925a9ee002d9f0baf38416))
+* a watch sends a download it names twice once, and a cancelled call never watches ([8cfe093](https://github.com/Cloudeko/cloudeko-artifacts/commit/8cfe09341727370f40f8323e9e1620fb59d9e621))
+* stored files are read-only on windows too ([226a108](https://github.com/Cloudeko/cloudeko-artifacts/commit/226a108623adb50f88e3eee69f80d4ced71fc4b1))
+
+
+### Dependencies
+
+* update dependency dev.cloudeko:cloudeko-parent to v0.1.1 ([#5](https://github.com/Cloudeko/cloudeko-artifacts/issues/5)) ([61ab0e8](https://github.com/Cloudeko/cloudeko-artifacts/commit/61ab0e840d4d5dfe31295ab92ce0d6f56b5c0b13))
+
 ## 0.1.0 (2026-12-16)
 
 

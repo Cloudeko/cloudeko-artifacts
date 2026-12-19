@@ -10,7 +10,7 @@ A Java program calls the service through `ArtifactServiceGrpcClient`, a Vert.x g
    <dependency>
      <groupId>dev.cloudeko</groupId>
      <artifactId>cloudeko-artifacts-api</artifactId>
-     <version>0.1.1-SNAPSHOT</version>
+     <version>0.1.1</version>
    </dependency>
    <dependency>
      <groupId>io.vertx</groupId>
