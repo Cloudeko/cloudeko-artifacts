@@ -73,7 +73,7 @@ public interface DownloadQueue {
   /**
    * Starts a download. When the store has its checksum, the download succeeds at once, with its references set. When
    * a download of the same checksum has not finished, that download gets its references, and is returned in its
-   * place.
+   * place. A download without a checksum always runs.
    *
    * @return the download, or an {@link IllegalArgumentException} naming what is wrong when the request is not a
    * download

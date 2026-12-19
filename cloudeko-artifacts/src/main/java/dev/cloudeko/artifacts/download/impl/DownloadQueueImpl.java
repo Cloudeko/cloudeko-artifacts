@@ -94,7 +94,7 @@ public final class DownloadQueueImpl implements DownloadQueue {
       return Future.failedFuture(e);
     }
     String checksum = download.getChecksum();
-    if (!checksum.isEmpty() && store.has(new Digest(checksum))) {
+    if (download.hasChecksum() && store.has(new Digest(checksum))) {
       return Future.all(download.getReferencesList().stream()
           .map(name -> store.setReference(new ReferenceName(name), new Digest(checksum)))
           .toList())
@@ -105,7 +105,7 @@ public final class DownloadQueueImpl implements DownloadQueue {
             return succeeded;
           });
     }
-    Optional<Download> unfinished = checksum.isEmpty() ? Optional.empty() : downloads.findUnfinished(checksum);
+    Optional<Download> unfinished = download.hasChecksum() ? downloads.findUnfinished(checksum) : Optional.empty();
     if (unfinished.isPresent()) {
       return Future.succeededFuture(downloads.addReferences(unfinished.get().getId(), download
           .getReferencesList()));

@@ -66,7 +66,8 @@ A Java program calls the service through `ArtifactServiceGrpcClient`, a Vert.x g
    ```
 
    Replace `<64 HEX DIGITS>` with the SHA-256 of the file. Add more URLs of the same file with `addUrls` to give the
-   service mirrors.
+   service mirrors. Without `setChecksum`, the service trusts the file it receives, and `download.getDigest()` is its
+   SHA-256: give it to `setChecksum` from then on to get the same file.
 
 4. Once the program no longer needs the files, delete its reference, so that `Prune` can delete them:
 

@@ -29,8 +29,12 @@ how they behave.
 
 | Source | Fields                                                                                  |
 | ------ | --------------------------------------------------------------------------------------- |
-| `http` | `urls`, one or more `http` or `https` URLs of the same file, each ending with the name of a file. `checksum`, the digest of the file. `login`, a `username` and `password`, when the servers need one |
+| `http` | `urls`, one or more `http` or `https` URLs of the same file, each ending with the name of a file. `checksum`, the digest of the file, or none for the service to take the SHA-256 of the file it receives. `login`, a `username` and `password`, when the servers need one |
 | `path` | `path`, the absolute path of a file or folder on the machine of the service             |
+
+Without a `checksum`, the download receives the file every time it runs, joins no other download, and starts the file
+over at each attempt. Once it succeeds, its `digest` is the SHA-256 of the file, and `GetArtifact` returns the
+artifact of that digest. A `checksum` that is set must be a digest: an empty one fails.
 
 The service sends the `login` with HTTP basic authentication, and only to the scheme, host and port of each URL,
 never to another of a redirect. It keeps it in memory until the download finishes, and never logs, stores or returns
@@ -52,7 +56,7 @@ scheme. A user and password in it log in to the proxy.
 
 | Message    | Fields                                                                                                     |
 | ---------- | ---------------------------------------------------------------------------------------------------------- |
-| `Download` | `id`, `state`, the source as `urls`, `checksum` and `has_login`, or `path`, `references`, `received_bytes`, `total_bytes` when the server sent the length, `attempts`, `url` of the last attempt, `error`, `digest` once it succeeded, `created_at`, `updated_at` |
+| `Download` | `id`, `state`, the source as `urls`, `checksum` when it has one and `has_login`, or `path`, `references`, `received_bytes`, `total_bytes` when the server sent the length, `attempts`, `url` of the last attempt, `error`, `digest` once it succeeded, the checksum or the SHA-256 of the file without one, `created_at`, `updated_at` |
 | `Artifact` | `digest`, `folder`, the absolute path of its read-only files, `size_bytes`, `content_digest`, `source`, the URL or path it came from, `created_at` |
 | `Reference` | `name`, `digest`                                                                                          |
 | `GetStatusResponse` | `version`, `artifact_count`, `artifact_bytes`, `free_bytes` of the file system of the data folder, `queued_downloads`, `running_downloads` |
@@ -72,7 +76,7 @@ operating system or the parser.
 | `StartDownload`                  | `INVALID_ARGUMENT`    | `A URL of the source is not a URL: <REASON> at index <N>.`              | A URL cannot be parsed                           |
 | `StartDownload`                  | `INVALID_ARGUMENT`    | `Path '<PATH>' of the source is not an absolute path that names a file or folder.` | The path is relative, or is `/`       |
 | `StartDownload`, `SetReference`, `DeleteReference` | `INVALID_ARGUMENT` | `Reference '<NAME>' is not 1 to 253 letters, digits, '.', '_', '-' and '/', starting with a letter or a digit.` | A name has another form |
-| `StartDownload`, `GetArtifact`, `VerifyArtifact`, `SetReference` | `INVALID_ARGUMENT` | `Digest '<DIGEST>' is not 'sha256:' and 64 lowercase hex digits.` | The checksum or digest has another form, uppercase hex included |
+| `StartDownload`, `GetArtifact`, `VerifyArtifact`, `SetReference` | `INVALID_ARGUMENT` | `Digest '<DIGEST>' is not 'sha256:' and 64 lowercase hex digits.` | The checksum or digest has another form, uppercase hex included, or is empty |
 | `GetDownload`, `WatchDownloads`, `CancelDownload` | `NOT_FOUND` | `Download '<ID>' does not exist.`                              | The ID never existed, or its download finished more than 24 hours ago |
 | `CancelDownload`                 | `FAILED_PRECONDITION` | `Download '<ID>' has finished.`                                         | The download succeeded, failed or was cancelled  |
 | `GetArtifact`, `VerifyArtifact`, `SetReference` | `NOT_FOUND` | `Artifact '<DIGEST>' is not in the store.`                     | The store does not have the artifact             |

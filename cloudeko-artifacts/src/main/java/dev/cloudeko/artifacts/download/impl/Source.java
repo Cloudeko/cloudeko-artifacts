@@ -39,7 +39,9 @@ abstract sealed class Source permits HttpSource, PathSource {
    */
   static Source create(StartDownloadRequest request, Vertx vertx, DownloadProxy proxy) {
     return switch (request.getSourceCase()) {
-      case HTTP -> new HttpSource(vertx, proxy, request.getHttp().getUrlsList(), request.getHttp().getChecksum(),
+      case HTTP -> new HttpSource(vertx, proxy, request.getHttp().getUrlsList(), request.getHttp().hasChecksum()
+          ? request.getHttp().getChecksum()
+          : null,
           request.getHttp().hasLogin()
               ? new UsernamePasswordCredentials(request.getHttp().getLogin().getUsername(), request.getHttp()
                   .getLogin().getPassword())
@@ -58,7 +60,8 @@ abstract sealed class Source permits HttpSource, PathSource {
    */
   static Source create(Download download, Vertx vertx, DownloadProxy proxy) {
     return download.getPath().isEmpty()
-        ? new HttpSource(vertx, proxy, download.getUrlsList(), download.getChecksum(), null)
+        ? new HttpSource(vertx, proxy, download.getUrlsList(), download.hasChecksum() ? download.getChecksum() : null,
+            null)
         : new PathSource(vertx, download.getPath());
   }
 

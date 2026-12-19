@@ -34,7 +34,8 @@ service ArtifactService {
   //
   // A download of an `http` source whose checksum the store has succeeds at once, and sets its references. A download
   // of a checksum that another download is bringing in is that download: its references are added to it, and it is
-  // returned.
+  // returned. A download of an `http` source without a checksum always receives its file and joins no other download:
+  // the SHA-256 of the file it received is its digest.
   rpc StartDownload(StartDownloadRequest) returns (Download);
 
   // Returns a download. Fails with `NOT_FOUND` when the service has no download of that ID.
@@ -124,8 +125,10 @@ message HttpSource {
   // tries them in order, and each serves the same file.
   repeated string urls = 1;
 
-  // The digest of the file, before it is unpacked. Required.
-  string checksum = 2;
+  // The digest the file must have, before it is unpacked. Without it, the service trusts the file it receives: its
+  // SHA-256 is the digest of the artifact, which `digest` of the `Download` reports once it succeeds. A caller that
+  // gives that digest as the checksum of a later download gets the same file, or a failure.
+  optional string checksum = 2;
 
   // The login to the server of the URLs. The service sends it only to the scheme, host and port of a URL, never to
   // another of a redirect. It never logs, stores or returns it. So a download with a login that a restart of the
@@ -179,8 +182,8 @@ message Download {
   // The URLs of an `http` source.
   repeated string urls = 3;
 
-  // The checksum of an `http` source.
-  string checksum = 4;
+  // The checksum of an `http` source, when it has one.
+  optional string checksum = 4;
 
   // The path of a `path` source.
   string path = 5;
@@ -203,7 +206,7 @@ message Download {
   // Why the last attempt failed. Set while it waits and once it failed.
   string error = 11;
 
-  // The digest of its artifact, once it succeeded.
+  // The digest of its artifact, once it succeeded: the checksum, or the SHA-256 of the file when it had none.
   string digest = 12;
 
   google.protobuf.Timestamp created_at = 13;
@@ -215,7 +218,8 @@ message Download {
 
 // A set of files, kept by their digest.
 message Artifact {
-  // The digest: the checksum of an `http` source, or the digest of a `path` source.
+  // The digest: the checksum of an `http` source, the SHA-256 of its file when it had none, or the digest of a `path`
+  // source.
   string digest = 1;
 
   // The absolute path of the folder with the files, on the machine of the service. Its files are read-only.

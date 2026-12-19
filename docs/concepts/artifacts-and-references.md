@@ -10,6 +10,11 @@ A digest is `sha256:` and 64 lowercase hex digits. The digest of an `http` sourc
 the downloaded file, before it is unpacked. The service sends no request when it has the artifact of that digest, and
 keeps a download only when its SHA-256 is the checksum.
 
+An `http` source without a `checksum` is trusted on first use. The service receives the file at every download, and
+its SHA-256 is the digest: the download reports it in `digest` once it succeeds, and the artifact is stored under it.
+A file that changed at its URL is a new artifact. A program that keeps the digest and gives it as the `checksum` from
+then on gets the artifact the store has at once, or a download that fails when the file at the URL is another one.
+
 A `path` source has no checksum. The service computes its digest at every download, so a file that was built again is
 a new artifact:
 

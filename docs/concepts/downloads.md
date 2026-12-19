@@ -24,6 +24,9 @@ A download of a checksum that the store has succeeds at once, without a request,
 of a checksum that another download has not finished yet joins that download: its references are added to it, and
 `StartDownload` returns that download. So many programs that start the same file get one download.
 
+A download without a checksum always receives its file, and joins no other download, since only the bytes of the file
+tell its digest. Two downloads of the same file both succeed, with the same digest and one artifact.
+
 ## Mirrors and retries
 
 An `http` source has one URL or more, each a mirror of the same file. The service tries them in rounds: a round tries
@@ -34,7 +37,7 @@ each URL once, in order, and stops at the first that gives the file.
 - A URL that fails in any other way, such as an HTTP status of 404 or 401, is not tried again.
 - After a round in which every URL failed, the download waits 1 s, then 2 s, then 4 s, and fails after the 4th such
   round, or once no URL is left. A round in which the file grew does not count, so a slow server that drops the
-  connection now and then does not fail the download.
+  connection now and then does not fail the download. Without a checksum it counts, as the file starts over.
 
 `attempts` counts the requests, and `url` names the URL of the last one. `error` has the error of the last attempt
 that failed, while the download goes on, and the error it failed with once it fails.
@@ -45,8 +48,11 @@ An attempt goes on from the bytes the file has, with a `Range` request. A server
 starts the file over. A file whose SHA-256 is not the checksum is deleted, and the download starts it over only when
 the bytes came from more than one attempt.
 
+A download without a checksum never goes on from bytes it received: each attempt starts the file over, since nothing
+would tell a file made of two versions from the file at the URL.
+
 The service keeps the downloads that have not finished in `downloads/` and their files in `tmp/`. When it starts
-again, they go on from the bytes they had. The service never stores a login, so a download whose source has one fails
+again, they go on from the bytes they had, or start over without a checksum. The service never stores a login, so a download whose source has one fails
 instead, and the program starts it again.
 
 ## Progress

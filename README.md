@@ -4,6 +4,8 @@ A store of files kept by their digest, and the downloads that fill it, over gRPC
 gives the service a source, URLs of a file with its checksum or a path on the machine, and gets back the digest and
 the folder of its files: downloaded once, from the first mirror that has them, resumed after a cut or a restart,
 checked, unpacked when they are an archive, and read-only. A reference keeps the files while a program needs them.
+URLs without a checksum resolve to a digest: the service trusts the file it receives on first use, and reports its
+SHA-256, which the program can give as the checksum from then on.
 
 ## Get started
 

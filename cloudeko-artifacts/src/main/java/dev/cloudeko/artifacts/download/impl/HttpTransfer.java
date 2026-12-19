@@ -67,6 +67,13 @@ final class HttpTransfer {
   }
 
   /**
+   * @return the URL it transfers from
+   */
+  SourceUrl url() {
+    return url;
+  }
+
+  /**
    * @return the bytes the file has now
    */
   long receivedBytes() {
