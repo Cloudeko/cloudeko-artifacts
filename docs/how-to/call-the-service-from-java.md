@@ -76,4 +76,4 @@ A Java program calls the service through `ArtifactServiceGrpcClient`, a Vert.x g
    ```
 
 A call that fails with a gRPC status fails its future with `InvalidStatusException`. Its `actualStatus()` returns
-the status, as [Artifact service](../reference/artifact-service.md#errors) lists them.
+the status, as [Artifact service](../reference/artifact-service.md#errors-of-a-call) lists them.
