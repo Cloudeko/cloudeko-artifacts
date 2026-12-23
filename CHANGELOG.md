@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.1](https://github.com/Cloudeko/cloudeko-artifacts/compare/v0.2.0...v0.2.1) (2026-12-23)
+
+
+### Chores
+
+* release 0.2.1 ([33c51d9](https://github.com/Cloudeko/cloudeko-artifacts/commit/33c51d99ac6b3ad9bb0c48d55531e0b8080b577d))
+
 ## [0.2.0](https://github.com/Cloudeko/cloudeko-artifacts/compare/v0.1.1...v0.2.0) (2026-12-19)
 
 
