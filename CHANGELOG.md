@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.2](https://github.com/Cloudeko/cloudeko-artifacts/compare/v0.2.1...v0.2.2) (2026-12-24)
+
+
+### Fixes
+
+* the native image uses the settings of cloudeko-parent ([a76c14a](https://github.com/Cloudeko/cloudeko-artifacts/commit/a76c14af80084aba688b57009e29db1d6c9f25b5))
+
 ## [0.2.1](https://github.com/Cloudeko/cloudeko-artifacts/compare/v0.2.0...v0.2.1) (2026-12-23)
 
 
