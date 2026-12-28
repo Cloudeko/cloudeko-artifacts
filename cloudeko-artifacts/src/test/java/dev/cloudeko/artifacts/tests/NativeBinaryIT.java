@@ -16,6 +16,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledOnOs;
 import org.junit.jupiter.api.condition.OS;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.api.io.TempDirDeletionStrategy;
 
 class NativeBinaryIT {
 
@@ -23,7 +24,7 @@ class NativeBinaryIT {
 
   private final Path binary = Path.of(System.getProperty("cloudeko.artifacts.binary"));
 
-  @TempDir
+  @TempDir(deletionStrategy = TempDirDeletionStrategy.IgnoreFailures.class)
   private Path folder;
 
   private Process process;
