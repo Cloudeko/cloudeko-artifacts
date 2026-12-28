@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.3](https://github.com/Cloudeko/cloudeko-artifacts/compare/v0.2.2...v0.2.3) (2026-12-28)
+
+
+### Fixes
+
+* the windows binary builds with graalvm community 25.6 ([4fd90ff](https://github.com/Cloudeko/cloudeko-artifacts/commit/4fd90ffb61c608c5de2ea1f37f7bc8336f355432))
+
 ## [0.2.2](https://github.com/Cloudeko/cloudeko-artifacts/compare/v0.2.1...v0.2.2) (2026-12-24)
 
 
